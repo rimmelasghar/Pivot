@@ -23,6 +23,8 @@ export interface MotionState {
   /** Applied before the phone rotation, so re-calibrating after a reconnect keeps the pose. */
   offset: Quaternion;
   applied: Quaternion;
+  /** Scale the model should move towards (1 = fitted size). */
+  zoom: number;
 }
 
 export const createMotionStore = () =>
@@ -37,6 +39,7 @@ export const createMotionStore = () =>
     pendingCalibration: true,
     offset: new Quaternion(),
     applied: new Quaternion(),
+    zoom: 1,
   }));
 
 export const motionStore = createMotionStore();
@@ -48,7 +51,15 @@ function recompute(s: MotionState) {
   s.hasTarget = true;
 }
 
-/** Handle q / recenter / mode from the phone. */
+/** Each zoom step scales the model by this factor. */
+export const ZOOM_FACTOR = 1.2;
+export const MIN_ZOOM = 0.4;
+export const MAX_ZOOM = 4;
+
+export const nextZoom = (zoom: number, step: 1 | -1) =>
+  Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * ZOOM_FACTOR ** step));
+
+/** Handle q / recenter / mode / zoom from the phone. */
 export function handlePhoneMessage(msg: PhoneToDesktop, store: Store = motionStore): void {
   const s = store.getState();
   switch (msg.t) {
@@ -82,6 +93,9 @@ export function handlePhoneMessage(msg: PhoneToDesktop, store: Store = motionSto
       s.tiltOnly = msg.mode === "tilt";
       if (s.hasRaw && !s.pendingCalibration) recompute(s);
       return;
+    case "zoom":
+      s.zoom = nextZoom(s.zoom, msg.step);
+      return;
   }
 }
 
@@ -99,6 +113,7 @@ export function resetPose(store: Store = motionStore): void {
   s.target.identity();
   s.hasTarget = false;
   s.pendingCalibration = true;
+  s.zoom = 1;
 }
 
 /** Frame-rate independent smoothing factor for slerp (k = 18). */
