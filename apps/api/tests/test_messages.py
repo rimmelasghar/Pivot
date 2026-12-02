@@ -12,6 +12,7 @@ from pivot_api.ws.messages import (
     Quat,
     Recenter,
     SetMode,
+    Zoom,
     encode,
     parse_client_message,
 )
@@ -21,6 +22,8 @@ VALID = [
     ({"t": "q", "q": [0, 0, 0, 1], "s": 12, "ts": 1700000000000}, Quat),
     ({"t": "recenter"}, Recenter),
     ({"t": "mode", "mode": "tilt"}, SetMode),
+    ({"t": "zoom", "step": 1}, Zoom),
+    ({"t": "zoom", "step": -1}, Zoom),
     ({"t": "ping", "ts": 1}, Ping),
     ({"t": "pong", "ts": 1}, Pong),
 ]
@@ -40,6 +43,9 @@ INVALID = [
     json.dumps({"t": "q", "q": [0, 0, 0, 1], "s": -1, "ts": 1}),
     json.dumps({"t": "q", "q": [0, 0, 0, 1], "s": 1, "ts": 1, "extra": True}),
     json.dumps({"t": "mode", "mode": "spin"}),
+    json.dumps({"t": "zoom", "step": 2}),
+    json.dumps({"t": "zoom", "step": "1"}),
+    json.dumps({"t": "zoom"}),
     json.dumps({"t": "ping"}),
     # Server-only types are not accepted from clients.
     json.dumps({"t": "peer", "connected": True}),

@@ -12,6 +12,7 @@ import { usePageVisible } from "@/lib/visibility";
 import { Controls } from "./Controls";
 import { useMotionStream } from "./useMotionStream";
 import { usePhoneSensors } from "./usePhoneSensors";
+import { useVolumeKeys } from "./useVolumeKeys";
 
 interface Props {
   sessionId: string;
@@ -39,6 +40,12 @@ export function Controller({ sessionId, pairToken }: Props) {
     onMessage: (msg) => msg.t === "model" && setModelName(msg.name),
   });
   useMotionStream(socket, latest, active);
+
+  const zoom = (step: 1 | -1) => {
+    socket?.send({ t: "zoom", step });
+    navigator.vibrate?.(10);
+  };
+  useVolumeKeys(active, zoom);
 
   // Back from the background: reconnect at once if the OS dropped the socket, else say hello
   // so the server resends the peer state.
@@ -91,7 +98,9 @@ export function Controller({ sessionId, pairToken }: Props) {
           </p>
         )}
       </div>
-      <p className="text-sm text-fg/40">Move your phone to rotate the model.</p>
+      <p className="text-sm text-fg/40">
+        Move your phone to rotate the model. Volume keys or +/− zoom.
+      </p>
       <Controls
         mode={mode}
         onModeChange={setMode}
@@ -99,6 +108,7 @@ export function Controller({ sessionId, pairToken }: Props) {
           socket?.send({ t: "recenter" });
           navigator.vibrate?.(15);
         }}
+        onZoom={zoom}
       />
       {source && <p className="text-xs text-fg/25">sensor: {source}</p>}
     </div>

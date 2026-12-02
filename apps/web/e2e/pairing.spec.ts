@@ -92,6 +92,21 @@ test("pair a phone and rotate the model", async ({ page: desk, browser, baseURL 
   await phone.getByTestId("tilt-only").check();
   await tilt(phone, 110, 20, 0);
   await expectTarget(desk, rotX(20));
+
+  // Zoom buttons and volume keys scale the model in 1.2x steps.
+  const zoom = () =>
+    desk.evaluate(
+      () =>
+        (
+          window as unknown as { __pivot: { motion: { getState: () => { zoom: number } } } }
+        ).__pivot.motion.getState().zoom,
+    );
+  await phone.getByTestId("zoom-in").click();
+  await expect.poll(zoom).toBeCloseTo(1.2, 6);
+  await phone.getByTestId("zoom-out").click();
+  await expect.poll(zoom).toBeCloseTo(1, 6);
+  await phone.keyboard.press("AudioVolumeUp");
+  await expect.poll(zoom).toBeCloseTo(1.2, 6);
 });
 
 test("a second phone is rejected while the first is connected", async ({

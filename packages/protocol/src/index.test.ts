@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encode, parseMessage, type Message } from "./index";
+import { encode, isPhoneToDesktop, parseMessage, type Message } from "./index";
 
 const valid: Message[] = [
   { t: "hello", role: "phone", client: { ua: "Mozilla", platform: "iPhone" } },
@@ -7,6 +7,8 @@ const valid: Message[] = [
   { t: "q", q: [0, 0, 0, 1], s: 12, ts: 1700000000000 },
   { t: "recenter" },
   { t: "mode", mode: "tilt" },
+  { t: "zoom", step: 1 },
+  { t: "zoom", step: -1 },
   { t: "model", name: "Duck.glb" },
   { t: "ping", ts: 1 },
   { t: "pong", ts: 1 },
@@ -27,6 +29,9 @@ const invalid: unknown[] = [
   { t: "q", q: [0, 0, 0, 1], s: -1, ts: 1 },
   { t: "q", q: [0, 0, 0, 1], s: 1.5, ts: 1 },
   { t: "mode", mode: "spin" },
+  { t: "zoom", step: 2 },
+  { t: "zoom", step: "1" },
+  { t: "zoom" },
   { t: "model" },
   { t: "ping" },
   { t: "error", code: "whatever", message: "x" },
@@ -38,7 +43,19 @@ describe("parseMessage", () => {
     expect(parseMessage(msg)).toEqual(msg);
   });
 
-  it.each(invalid.map((m) => [JSON.stringify(m), m] as const))("rejects %s", (_, msg) => {
-    expect(parseMessage(typeof msg === "string" ? msg : JSON.stringify(msg))).toBeNull();
+  it.each(invalid.map((m) => [JSON.stringify(m), m] as const))(
+    "rejects %s",
+    (_, msg) => {
+      expect(
+        parseMessage(typeof msg === "string" ? msg : JSON.stringify(msg)),
+      ).toBeNull();
+    },
+  );
+});
+
+describe("isPhoneToDesktop", () => {
+  it("matches only the messages the phone forwards", () => {
+    const forwarded = valid.filter(isPhoneToDesktop).map((m) => m.t);
+    expect(forwarded).toEqual(["q", "recenter", "mode", "zoom", "zoom"]);
   });
 });

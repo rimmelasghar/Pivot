@@ -6,9 +6,12 @@ interface Props {
   mode: Mode;
   onRecenter: () => void;
   onModeChange: (mode: Mode) => void;
+  onZoom: (step: 1 | -1) => void;
 }
 
-export function Controls({ mode, onRecenter, onModeChange }: Props) {
+const zoomButton = "flex-1 rounded-2xl bg-fg/5 py-4 text-2xl font-semibold active:bg-fg/10";
+
+export function Controls({ mode, onRecenter, onModeChange, onZoom }: Props) {
   const tilt = mode === "tilt";
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
@@ -19,6 +22,24 @@ export function Controls({ mode, onRecenter, onModeChange }: Props) {
       >
         Recenter
       </button>
+      <div className="flex gap-3">
+        <button
+          data-testid="zoom-out"
+          aria-label="Zoom out"
+          onClick={() => onZoom(-1)}
+          className={zoomButton}
+        >
+          −
+        </button>
+        <button
+          data-testid="zoom-in"
+          aria-label="Zoom in"
+          onClick={() => onZoom(1)}
+          className={zoomButton}
+        >
+          +
+        </button>
+      </div>
       <label className="flex items-center justify-between rounded-2xl bg-fg/5 px-5 py-4">
         <span className="text-left">
           <span className="block font-medium">Tilt only</span>

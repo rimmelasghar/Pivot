@@ -23,6 +23,7 @@ Sensor messages are sent up to 60 times per second, so keep them small.
 | `q` | phone → desktop | `{ t, q: [x, y, z, w], s: seq, ts }` | Orientation quaternion, seq number, phone timestamp in ms |
 | `recenter` | phone → desktop | `{ t }` | Current pose becomes the neutral pose |
 | `mode` | phone → desktop | `{ t, mode: "full" or "tilt" }` | Tilt mode ignores yaw (for phones with poor compass) |
+| `zoom` | phone → desktop | `{ t, step: 1 or -1 }` | Zoom the model one step in (1) or out (-1); sent by the volume keys or the zoom buttons |
 | `model` | server → phone | `{ t, name }` | Shows the model name on the phone |
 | `ping` / `pong` | both | `{ t, ts }` | Every 5 s; measures round trip and keeps the connection alive |
 | `error` | server → client | `{ t, code, message }` | e.g. `session_expired`, `already_paired` |
@@ -30,7 +31,7 @@ Sensor messages are sent up to 60 times per second, so keep them small.
 ## Rules
 
 - The server validates every message and drops malformed ones.
-- `q`, `recenter` and `mode` from the phone are forwarded to the desktop without being stored.
+- `q`, `recenter`, `mode` and `zoom` from the phone are forwarded to the desktop without being stored.
 - A `ping` from a client is answered by the server with a `pong` echoing `ts`.
 - The desktop drops any `q` whose `s` is lower than the last one it applied.
 - `error` codes: `session_expired`, `already_paired`, `bad_token`, `bad_role`, `invalid_message`,

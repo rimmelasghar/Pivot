@@ -1,5 +1,6 @@
 "use client";
 
+import { isPhoneToDesktop } from "@pivot/protocol";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorCard } from "@/components/ErrorCard";
@@ -28,7 +29,7 @@ export default function DesktopPage() {
     token: session?.desktopToken ?? "",
     enabled: !!session,
     onMessage: (msg) => {
-      if (msg.t === "q" || msg.t === "recenter" || msg.t === "mode") handlePhoneMessage(msg);
+      if (isPhoneToDesktop(msg)) handlePhoneMessage(msg);
     },
   });
   const phoneConnected = useConnection((s) => s.peerConnected);

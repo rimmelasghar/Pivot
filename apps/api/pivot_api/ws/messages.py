@@ -64,6 +64,11 @@ class SetMode(Msg):
     mode: Mode
 
 
+class Zoom(Msg):
+    t: Literal["zoom"]
+    step: Literal[1, -1]
+
+
 class ModelName(Msg):
     t: Literal["model"] = "model"
     name: str
@@ -85,9 +90,9 @@ class Error(Msg):
     message: str
 
 
-AnyClientMessage = Hello | Quat | Recenter | SetMode | Ping | Pong
+AnyClientMessage = Hello | Quat | Recenter | SetMode | Zoom | Ping | Pong
 ClientMessage = Annotated[AnyClientMessage, Field(discriminator="t")]
-PHONE_TO_DESKTOP = (Quat, Recenter, SetMode)
+PHONE_TO_DESKTOP = (Quat, Recenter, SetMode, Zoom)
 
 _client_adapter: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
 

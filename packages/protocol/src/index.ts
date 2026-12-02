@@ -36,6 +36,11 @@ export interface ModeMsg {
   t: "mode";
   mode: Mode;
 }
+export interface ZoomMsg {
+  t: "zoom";
+  /** +1 zooms in one step, -1 zooms out one step. */
+  step: 1 | -1;
+}
 export interface ModelMsg {
   t: "model";
   name: string;
@@ -55,11 +60,24 @@ export interface ErrorMsg {
 }
 
 /** Messages a client may send to the server. */
-export type ClientMessage = HelloMsg | QuatMsg | RecenterMsg | ModeMsg | PingMsg | PongMsg;
+export type ClientMessage =
+  HelloMsg | QuatMsg | RecenterMsg | ModeMsg | ZoomMsg | PingMsg | PongMsg;
 /** Messages the phone forwards to the desktop. */
-export type PhoneToDesktop = QuatMsg | RecenterMsg | ModeMsg;
+export type PhoneToDesktop = QuatMsg | RecenterMsg | ModeMsg | ZoomMsg;
+// A Record, so adding a PhoneToDesktop type without listing it here fails to compile.
+const PHONE_TO_DESKTOP_TYPES: Record<PhoneToDesktop["t"], true> = {
+  q: true,
+  recenter: true,
+  mode: true,
+  zoom: true,
+};
+/** True for the messages the phone forwards to the desktop. */
+export const isPhoneToDesktop = (msg: { t: string }): msg is PhoneToDesktop =>
+  Object.hasOwn(PHONE_TO_DESKTOP_TYPES, msg.t);
+
 /** Messages a client may receive. */
-export type ServerMessage = PeerMsg | ModelMsg | PingMsg | PongMsg | ErrorMsg | PhoneToDesktop;
+export type ServerMessage =
+  PeerMsg | ModelMsg | PingMsg | PongMsg | ErrorMsg | PhoneToDesktop;
 
 export type Message = ClientMessage | ServerMessage;
 
@@ -67,11 +85,16 @@ export const CLOSE_BAD_TOKEN = 4401;
 export const CLOSE_SESSION_EXPIRED = 4404;
 export const CLOSE_ALREADY_PAIRED = 4409;
 /** Close codes after which a client must not reconnect. */
-export const FATAL_CLOSE_CODES = [CLOSE_BAD_TOKEN, CLOSE_SESSION_EXPIRED, CLOSE_ALREADY_PAIRED];
+export const FATAL_CLOSE_CODES = [
+  CLOSE_BAD_TOKEN,
+  CLOSE_SESSION_EXPIRED,
+  CLOSE_ALREADY_PAIRED,
+];
 
 export const PING_INTERVAL_MS = 5000;
 
-const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNum = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === "string";
 const ERROR_CODES: ErrorCode[] = [
   "session_expired",
@@ -82,7 +105,9 @@ const ERROR_CODES: ErrorCode[] = [
   "rate_limited",
 ];
 
-const validators: { [K in Message["t"]]: (m: Record<string, unknown>) => boolean } = {
+const validators: {
+  [K in Message["t"]]: (m: Record<string, unknown>) => boolean;
+} = {
   hello: (m) =>
     (m.role === "desktop" || m.role === "phone") &&
     typeof m.client === "object" &&
@@ -99,6 +124,7 @@ const validators: { [K in Message["t"]]: (m: Record<string, unknown>) => boolean
     isNum(m.ts),
   recenter: () => true,
   mode: (m) => m.mode === "full" || m.mode === "tilt",
+  zoom: (m) => m.step === 1 || m.step === -1,
   model: (m) => isStr(m.name),
   ping: (m) => isNum(m.ts),
   pong: (m) => isNum(m.ts),

@@ -3,6 +3,8 @@ import { Quaternion, Vector3 } from "three";
 import {
   createMotionStore,
   handlePhoneMessage,
+  MAX_ZOOM,
+  MIN_ZOOM,
   onPhoneConnected,
   resetPose,
   smoothingAlpha,
@@ -81,6 +83,27 @@ describe("motion store", () => {
     expect(store.getState().hasTarget).toBe(false);
     handlePhoneMessage(q(80, 0, 0, 2), store);
     expectTarget(store, new Quaternion());
+  });
+
+  it("zooms in and out in steps, within limits", () => {
+    const store = createMotionStore();
+    handlePhoneMessage({ t: "zoom", step: 1 }, store);
+    expect(store.getState().zoom).toBeCloseTo(1.2, 12);
+    handlePhoneMessage({ t: "zoom", step: -1 }, store);
+    expect(store.getState().zoom).toBeCloseTo(1, 12);
+    for (let i = 0; i < 50; i++) handlePhoneMessage({ t: "zoom", step: 1 }, store);
+    expect(store.getState().zoom).toBe(MAX_ZOOM);
+    for (let i = 0; i < 50; i++) handlePhoneMessage({ t: "zoom", step: -1 }, store);
+    expect(store.getState().zoom).toBe(MIN_ZOOM);
+  });
+
+  it("keeps the zoom on recenter and resets it for a new model", () => {
+    const store = createMotionStore();
+    handlePhoneMessage({ t: "zoom", step: 1 }, store);
+    handlePhoneMessage({ t: "recenter" }, store);
+    expect(store.getState().zoom).toBeCloseTo(1.2, 12);
+    resetPose(store);
+    expect(store.getState().zoom).toBe(1);
   });
 });
 
